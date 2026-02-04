@@ -336,3 +336,255 @@ Kalau kamu mau, langkah berikutnya aku bisa:
 * Contoh **alur API (sequence diagram)**
 * Estimasi **effort & role tim (AI, IT, Legal)**
 
+![Image](https://miro.medium.com/1%2A3--ogs382Na1U2v3LfVVcQ.png)
+
+![Image](https://shiftasia.com/community/content/images/2025/06/rag-la-gi.jpg)
+
+![Image](https://softwarediagrams.com/assets/generated/diagrams/2025/07/21/galileo-enterprise-rag-architecture/1.webp)
+
+![Image](https://framerusercontent.com/images/2yTw0SDeqguXM1PdbUZVrdmqcM.png)
+
+Berikut **contoh flow teknis RAG (Retrieval Augmented Generation)** yang **realistis & siap enterprise** untuk skenario:
+**PP perusahaan di OpenText + Gemini AI via LangChain & Vertex AI**
+
+---
+
+## 🔁 FLOW TEKNIS RAG (END-TO-END)
+
+### 🧑‍💼 0. User Bertanya
+
+```
+“Berapa lama cuti melahirkan sesuai PP perusahaan?”
+```
+
+---
+
+## 1️⃣ Authentication & Authorization
+
+**Layer:** Aplikasi / Backend
+
+* User login (SSO / OAuth / AD)
+* Ambil:
+
+  * User ID
+  * Role
+  * Department
+* Token disimpan untuk request berikutnya
+
+🎯 **Tujuan:** memastikan user hanya mengakses PP yang berhak
+
+---
+
+## 2️⃣ Query Masuk ke LangChain
+
+**Layer:** Orchestration
+
+**LangChain**
+
+LangChain menerima:
+
+```json
+{
+  "query": "Berapa lama cuti melahirkan?",
+  "user_role": "employee",
+  "department": "HR"
+}
+```
+
+LangChain lalu:
+
+* Validasi role
+* Tambahkan policy prompt
+* Tentukan retriever yang boleh dipakai
+
+---
+
+## 3️⃣ Document Retrieval dari Vector Store
+
+**Layer:** Semantic Search
+
+**Vertex AI**
+
+Langkah teknis:
+
+1. Query → embedding
+2. Semantic search ke **Vertex AI Vector Search**
+3. Filter metadata:
+
+   * `doc_type = PP`
+   * `access_role = employee`
+
+Contoh hasil:
+
+```json
+[
+  {
+    "doc_id": "PP_HR_2024.pdf",
+    "section": "Pasal 12",
+    "text": "Karyawan perempuan berhak atas cuti melahirkan selama 3 bulan..."
+  }
+]
+```
+
+---
+
+## 4️⃣ Context Assembly (RAG Core)
+
+**Layer:** LangChain
+
+LangChain:
+
+* Mengambil **top-k chunks** (misalnya 3–5)
+* Membersihkan teks
+* Menggabungkan dengan system prompt
+
+Contoh context:
+
+```
+[SOURCE: PP_HR_2024 Pasal 12]
+Karyawan perempuan berhak atas cuti melahirkan selama 3 bulan...
+```
+
+---
+
+## 5️⃣ Prompt Engineering (Anti-Hallucination)
+
+**Layer:** Prompt Control
+
+Prompt final ke LLM:
+
+```
+Anda adalah asisten HR.
+Jawab hanya berdasarkan dokumen berikut.
+Jika jawaban tidak ditemukan, katakan "Tidak ditemukan dalam PP".
+
+[DOKUMEN]
+{{retrieved_context}}
+
+[PERTANYAAN]
+{{user_question}}
+```
+
+🎯 **Ini kunci RAG yang aman**
+
+---
+
+## 6️⃣ Reasoning oleh Gemini
+
+**Layer:** LLM
+
+**Google Gemini**
+
+Gemini:
+
+* Tidak mengakses internet
+* Tidak menyimpan data
+* Menjawab hanya dari konteks
+
+Output:
+
+```
+Berdasarkan PP Perusahaan Pasal 12,
+karyawan perempuan berhak atas cuti melahirkan selama 3 bulan.
+```
+
+---
+
+## 7️⃣ Post-Processing & Citation
+
+**Layer:** LangChain
+
+LangChain menambahkan:
+
+* Referensi dokumen
+* Metadata pasal
+* Confidence flag (optional)
+
+Output final:
+
+```json
+{
+  "answer": "Cuti melahirkan adalah 3 bulan.",
+  "source": "PP_HR_2024.pdf Pasal 12"
+}
+```
+
+---
+
+## 8️⃣ Jawaban ke User
+
+**Layer:** UI / Chatbot
+
+User melihat:
+
+> **Jawaban:** 3 bulan
+> **Sumber:** PP Perusahaan Pasal 12
+
+✅ Audit-ready
+✅ Legal-safe
+
+---
+
+## 🔄 FLOW INGESTION (OFFLINE / BATCH)
+
+### Saat PP Baru Diunggah ke OpenText
+
+**OpenText**
+
+```
+OpenText
+  ↓ (REST API / CMIS)
+Extract Text
+  ↓
+Chunking (500–1000 token)
+  ↓
+Embedding (Vertex AI)
+  ↓
+Vector Store
+```
+
+Metadata wajib:
+
+* doc_id
+* versi
+* role akses
+* tanggal berlaku
+
+---
+
+## 🔐 CONTROL POINT PENTING (ENTERPRISE)
+
+| Risiko        | Solusi            |
+| ------------- | ----------------- |
+| AI halu       | Prompt + RAG only |
+| Bocor data    | ACL filtering     |
+| Jawaban salah | Citation wajib    |
+| PP berubah    | Re-index otomatis |
+
+---
+
+## 🧠 Ringkasan Sederhana
+
+```
+User → LangChain → Vector Search → Gemini → Jawaban + Sumber
+```
+
+---
+
+## ✅ Kesimpulan
+
+Flow ini:
+✔ Sudah best practice RAG enterprise
+✔ Cocok untuk HR, Legal, Compliance
+✔ Aman untuk PP perusahaan
+✔ Bisa di-scale ke ribuan dokumen
+
+---
+
+Kalau kamu mau next step, aku bisa:
+
+* Tunjukkan **pseudo-code LangChain**
+* Buat **sequence diagram API**
+* Contoh **error handling & fallback**
+* Optimasi performa (latency & cost)
+
